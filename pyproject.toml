@@ -12,3 +12,17 @@ dependencies = ["Pillow>=9.1", "msgpack>=1.0"]
 
 [project.scripts]
 chat-archive = "chat_archive.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["chat_archive", "chat_archive.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+"chat_archive.web" = [
+    "static/*.html",
+    "static/*.css",
+    "static/*.js",
+    "static/*.webp",
+    "static/vendor/*.js",
+    "static/vendor/*.LICENSE",
+]
