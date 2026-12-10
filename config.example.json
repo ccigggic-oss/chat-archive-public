@@ -1,0 +1,37 @@
+{
+  "db_path": "data/chat_archive.db",
+  "media_dir": "data/media",
+  "export_dir": "exports",
+  "timezone": "Asia/Shanghai",
+  "owner_sender_ids": {"feishu": [], "dingtalk": []},
+  "llm": {
+    "api_key": "",
+    "api_base": "https://api.openai.com/v1",
+    "model": "gpt-4o-mini"
+  },
+  "sync": {
+    "default_lookback_days": 7,
+    "overlap_seconds": 120,
+    "feishu_page_limit": 20,
+    "dingtalk_page_limit": 20,
+    "page_delay_ms": 200,
+    "exclude_bots": false,
+    "download_media": true,
+    "media_types": ["image", "video", "audio", "file"],
+    "max_media_mb": 0
+  },
+  "filters": {
+    "feishu": {
+      "allow_ids": [],
+      "deny_ids": [],
+      "allow_name_patterns": [],
+      "deny_name_patterns": []
+    },
+    "dingtalk": {
+      "allow_ids": [],
+      "deny_ids": [],
+      "allow_name_patterns": [],
+      "deny_name_patterns": []
+    }
+  }
+}

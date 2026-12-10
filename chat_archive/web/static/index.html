@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chat Archive · 飞书 & 钉钉对话历史归档</title>
+  <script defer src="/static/app.js?v=c1"></script>
+  <script defer src="/static/contacts.js?v=c6"></script>
+  <script>
+    const initialBotFilter = localStorage.getItem("chat_archive_exclude_bots") === "true" ? "1" : "0";
+    const initialDashboardUrl = "/api/dashboard?platform=all&range=12m&exclude_bots=" + initialBotFilter + "&detail=summary";
+    let initialDashboardResponse = fetch(initialDashboardUrl).catch(() => null);
+    document.documentElement.dataset.theme = localStorage.getItem("chat_archive_theme") === "dark" ? "dark" : "light";
+  </script>
+  <link rel="stylesheet" href="/static/style.css?v=c5" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <button type="button" class="brand" id="brand-home" title="返回概览看板">
+        <span class="brand-title">Chat Archive</span>
+        <span class="brand-sub" id="stats-summary">加载统计中...</span>
+      </button>
+
+      <div class="sidebar-controls">
+        <input id="conv-filter" type="search" placeholder="筛选会话名称或标签..." autocomplete="off" />
+        <div class="pill-row" id="platform-pills">
+          <button class="pill active" data-platform="all">全部</button>
+          <button class="pill" data-platform="feishu">飞书</button>
+          <button class="pill" data-platform="dingtalk">钉钉</button>
+        </div>
+        <select id="label-filter" aria-label="会话标签" hidden><option value="">全部标签</option></select>
+        <div class="pill-row" id="type-pills">
+          <button class="pill small active" data-type="all">全部类型</button>
+          <button class="pill small" data-type="group">群聊</button>
+          <button class="pill small" data-type="p2p">私聊</button>
+          <label class="toggle-inline">
+            <input type="checkbox" id="non-empty-only" />
+            <span>仅看有消息</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="conv-list" id="conv-list">
+        <div class="empty-hint">加载会话列表...</div>
+      </div>
+    </aside>
+
+    <main class="main-pane">
+      <header class="topbar">
+        <form class="search-form" id="search-form">
+          <input id="global-search" type="search" placeholder="全文检索飞书 & 钉钉历史消息（支持中文/英文关键词）..." autocomplete="off" />
+          <input id="sender-filter" type="text" placeholder="发送人" class="compact-input" />
+          <input id="since-filter" type="date" title="起始日期" class="compact-input" />
+          <input id="until-filter" type="date" title="结束日期" class="compact-input" />
+          <label class="toggle-inline"><input type="checkbox" id="search-attachments" checked /><span>含附件内容</span></label>
+          <button type="submit" class="btn primary">搜索</button>
+          <button type="button" class="btn" id="clear-search-btn" hidden>清除</button>
+        </form>
+        <div class="topbar-actions">
+          <button type="button" class="btn" id="dashboard-btn" aria-pressed="true">概览看板</button>
+          <button type="button" class="btn" id="contacts-btn" aria-pressed="false">对接人</button>
+          <button type="button" class="btn" id="theme-btn" aria-label="切换深色主题">深色</button>
+          <button type="button" class="btn" id="export-btn" title="导出当前会话或全部会话为 Markdown">导出 MD</button>
+          <button type="button" class="btn" id="sync-media-btn" title="下载已归档消息中的图片、视频、语音和文件">补拉媒体</button>
+          <div class="sync-split" id="sync-split">
+            <button type="button" class="btn accent sync-main-btn" id="sync-btn" title="同步飞书与钉钉全部增量消息">全部同步</button>
+            <button type="button" class="btn accent sync-caret-btn" id="sync-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-label="选择同步范围" title="选择同步平台或当前会话">▾</button>
+            <div class="sync-menu" id="sync-menu" role="menu" hidden>
+              <button type="button" class="sync-menu-item" role="menuitem" data-sync-platform="all">全部同步（飞书 + 钉钉）</button>
+              <button type="button" class="sync-menu-item" role="menuitem" data-sync-platform="feishu">仅同步飞书</button>
+              <button type="button" class="sync-menu-item" role="menuitem" data-sync-platform="dingtalk">仅同步钉钉</button>
+              <button type="button" class="sync-menu-item" role="menuitem" id="sync-current-item" data-sync-scope="current" hidden>仅同步当前会话</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="sync-banner" id="sync-banner" hidden>
+        <span class="dot"></span>
+        <span id="sync-banner-text">同步中...</span>
+      </div>
+
+      <section class="pane-header" id="pane-header">
+        <div>
+          <h2 id="pane-title">活动概览</h2>
+          <div class="pane-meta" id="pane-meta"></div>
+        </div>
+        <div class="pane-header-actions" id="pane-header-actions"></div>
+      </section>
+
+      <section class="content-scroll" id="content-scroll">
+        <div class="empty-hint">正在加载活动看板…</div>
+      </section>
+    </main>
+  </div>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <div class="lightbox-backdrop" id="lightbox-backdrop"></div>
+    <div class="lightbox-dialog" role="dialog" aria-modal="true" aria-label="图片预览">
+      <div class="lightbox-stage" id="lightbox-stage"><img id="lightbox-img" alt="预览图片" draggable="false" /></div>
+      <div class="lightbox-bar">
+        <span id="lightbox-caption"></span>
+        <div class="lightbox-actions">
+          <button type="button" class="btn" id="zoom-out" aria-label="缩小">−</button>
+          <output id="zoom-value" aria-label="缩放比例"></output>
+          <button type="button" class="btn" id="zoom-in" aria-label="放大">＋</button>
+          <button type="button" class="btn" id="zoom-fit">适应窗口</button>
+          <a id="lightbox-download" class="btn primary" download>下载原图</a>
+          <button type="button" class="btn" id="lightbox-close">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="text-dialog" class="text-dialog">
+    <div class="text-dialog-head">
+      <div>
+        <strong id="text-dialog-title">附件全文</strong>
+        <span class="badge type" id="text-dialog-kind"></span>
+      </div>
+      <button type="button" class="btn" id="text-dialog-close">关闭</button>
+    </div>
+    <pre id="text-dialog-body" class="text-dialog-body"></pre>
+    <div class="text-dialog-foot">
+      <button type="button" class="btn" id="text-dialog-copy">复制全文</button>
+      <a id="text-dialog-open" class="btn primary" target="_blank" rel="noopener">打开原文件</a>
+    </div>
+  </dialog>
+
+  <dialog id="merge-contact-dialog" class="text-dialog merge-dialog">
+    <div class="text-dialog-head">
+      <div>
+        <strong id="merge-dialog-title">合并其他账号</strong>
+        <span class="muted" id="merge-dialog-sub"></span>
+      </div>
+      <button type="button" class="btn" id="merge-dialog-close">关闭</button>
+    </div>
+    <div class="merge-dialog-body">
+      <input type="search" id="merge-search-input" placeholder="输入姓名或拼音搜索要并入的账号（如 demo）..." autocomplete="off" />
+      <div id="merge-candidate-list" class="merge-candidate-list"></div>
+    </div>
+  </dialog>
+
+  <div class="hm-tooltip" id="chart-tip" role="tooltip" hidden></div>
+  <div class="toast" id="toast" hidden></div>
+</body>
+</html>

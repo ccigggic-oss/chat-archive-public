@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chat-archive"
+version = "0.1.0"
+description = "Local archive, full-text search, Markdown export, and web viewer for Feishu (lark-cli) and DingTalk (dws) chat history."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["Pillow>=9.1", "msgpack>=1.0"]
+
+[project.scripts]
+chat-archive = "chat_archive.cli:main"
